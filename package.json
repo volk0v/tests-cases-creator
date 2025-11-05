@@ -13,8 +13,8 @@
   "main": "./extension.js",
   "contributes": {
     "commands": [{
-      "command": "tests-cases-creator.helloWorld",
-      "title": "Hello World"
+      "command": "tests-cases-creator.createTestCase",
+      "title": "Create test's case"
     }]
   },
   "scripts": {

@@ -1,34 +1,66 @@
-// The module 'vscode' contains the VS Code extensibility API
-// Import the module and reference it with the alias vscode in your code below
 const vscode = require('vscode');
+const fs = require('fs')
 
-// This method is called when your extension is activated
-// Your extension is activated the very first time the command is executed
+const TEST_CASES_PATH = 'tests/test_cases/';
 
 /**
  * @param {vscode.ExtensionContext} context
  */
 function activate(context) {
+	const disposable = vscode.commands.registerCommand('tests-cases-creator.createTestCase', function () {
+		var inputBoxOptions = {
+			title: "Write a name of test's case"
+		};
 
-	// Use the console to output diagnostic information (console.log) and errors (console.error)
-	// This line of code will only be executed once when your extension is activated
-	console.log('Congratulations, your extension "tests-cases-creator" is now active!');
+		var inputBox = vscode.window.showInputBox(inputBoxOptions);
 
-	// The command has been defined in the package.json file
-	// Now provide the implementation of the command with  registerCommand
-	// The commandId parameter must match the command field in package.json
-	const disposable = vscode.commands.registerCommand('tests-cases-creator.helloWorld', function () {
-		// The code you place here will be executed every time your command is executed
+		inputBox.then((input) => {
+			if (input == undefined) return;
 
-		// Display a message box to the user
-		vscode.window.showInformationMessage('Hello World from tests-cases-creator!');
+			createTestCase(input);
+		});
 	});
 
 	context.subscriptions.push(disposable);
 }
 
-// This method is called when your extension is deactivated
-function deactivate() {}
+function deactivate() { }
+
+function createTestCase(input) {
+	if (vscode.workspace.workspaceFolders == undefined) {
+		vscode.window.showErrorMessage('Open a folder to create a test\'s case file!');
+		return;
+	}
+
+	const wsPath = vscode.workspace.workspaceFolders[0].uri.fsPath;
+
+	const directoryUri = vscode.Uri.file(wsPath + '/' + TEST_CASES_PATH + input + '/');
+
+	if (fs.existsSync(directoryUri.path)) {
+		editExistingCase(directoryUri)
+		return;
+	}
+
+	vscode.workspace.fs.createDirectory(directoryUri);
+
+	createInputAndExpectedFiles(directoryUri);
+
+	vscode.window.showInformationMessage('Created a new test\'s case: ' + input);
+}
+
+function editExistingCase(directoryUri) {
+	createInputAndExpectedFiles(directoryUri);
+}
+
+function createInputAndExpectedFiles(directoryUri) {
+	var inputUri = vscode.Uri.parse(directoryUri + 'input.txt');
+	var expectedUri = vscode.Uri.parse(directoryUri + 'expected.txt');
+
+	var wsEdit = new vscode.WorkspaceEdit();
+	wsEdit.createFile(inputUri, { ignoreIfExists: true });
+	wsEdit.createFile(expectedUri, { ignoreIfExists: true });
+	vscode.workspace.applyEdit(wsEdit);
+}
 
 module.exports = {
 	activate,
