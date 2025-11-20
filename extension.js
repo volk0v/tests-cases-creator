@@ -187,7 +187,7 @@ async function readDataFromCase(caseName) {
  */
 function getWebviewContext(testData) {
 	return `
-	<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -197,16 +197,15 @@ function getWebviewContext(testData) {
 <body class="vscode-dark">
 	<script>
 		const vscode = acquireVsCodeApi();
+		
 		function submit() {
-			vscode.postMessage(
-				{ 
+			vscode.postMessage({ 
 					command: 'clicked', 
 				  	text: {
 						input: document.getElementById('input').value,
 						expected: document.getElementById('expected').value
 					}
-				}
-			);
+			});
 		}
 
 		window.addEventListener('message', event => {
