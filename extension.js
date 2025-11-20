@@ -112,6 +112,21 @@ function runClickedCommand(command, directoryUri) {
 	vscode.workspace.fs.writeFile(expectedUri, new Uint8Array(Buffer.from(command.text.expected)));
 }
 
+/**
+ * Creates {@link vscode.WebviewPanel panel} with HTML-page of editing data.
+ * 
+ * Sets the ID of panel to 'testsCaseInput_<case-name>', the tab name to 
+ * 'Input for test's case "<case-name>"'. Enables scripts in HTML.
+ * Opens the panel beside main workspace.
+ * 
+ * On any view state's changes it reads data from files and sends it to panel for updating.
+ * 
+ * @param {string} inputData Current value of 'input.txt' for writing in input area
+ * @param {string} expectedData Current value of 'expected.txt' for writing in expected area
+ * @param {string} caseName The name of the test's case
+ * 
+ * @returns {vscode.WebviewPanel} Webview panel with text areas for input and expected data.
+ */
 function createWebviewPanelForInput(inputData, expectedData, caseName) {
 	const panel = vscode.window.createWebviewPanel(
 		'testsCaseInput_' + caseName,
