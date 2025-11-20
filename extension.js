@@ -81,6 +81,13 @@ function editExistingCase(directoryUri, caseName) {
 	});
 }
 
+/**
+ * Creates the 'input.txt' and 'expected.txt' files in test's case's directory.
+ * 
+ * Doesn't overwrite existing files.
+ * 
+ * @param {vscode.Uri} directoryUri URI of the test's case's directory
+ */
 function createInputAndExpectedFilesIfNotExists(directoryUri) {
 	var inputUri = vscode.Uri.joinPath(directoryUri, 'input.txt');
 	var expectedUri = vscode.Uri.joinPath(directoryUri, 'expected.txt');
