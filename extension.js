@@ -59,8 +59,8 @@ function createTestCase(caseName) {
  * Also sets a listener for receiving messages from the panel.
  * Available command: 'clicked' (is handling {@link runClickedCommand here}).
  * 
- * @param {vscode.Uri} directoryUri 
- * @param {string} caseName 
+ * @param {vscode.Uri} directoryUri URI of the test's case's directory
+ * @param {string} caseName The name of the test's case
  */
 function editExistingCase(directoryUri, caseName) {
 	readDataFromCase(caseName).then((data) => {
