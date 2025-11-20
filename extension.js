@@ -30,6 +30,11 @@ function activate(context) {
 	context.subscriptions.push(disposable);
 }
 
+/**
+ * Deactivates the extension.
+ * 
+ * Now there're nothing to do.
+ */
 function deactivate() { }
 
 /**
