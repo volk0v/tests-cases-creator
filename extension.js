@@ -63,8 +63,8 @@ function createTestCase(caseName) {
  * @param {string} caseName The name of the test's case
  */
 function editExistingCase(directoryUri, caseName) {
-	readDataFromCase(caseName).then((data) => {
-		const panel = createWebviewPanelForInput(data.input, data.expected, caseName);
+	readDataFromCase(caseName).then((testData) => {
+		const panel = createWebviewPanelForInput(testData.input, testData.expected, caseName);
 
 		panel.webview.onDidReceiveMessage(
 			message => {
@@ -121,12 +121,12 @@ function runClickedCommand(command, directoryUri) {
  * 
  * On any view state's changes it reads data from files and sends it to panel for updating.
  * 
- * @param {Object} data Current values of files for writing in input and expected area ({input, expected})
+ * @param {Object} testData Current values of files for writing in input and expected area ({input, expected})
  * @param {string} caseName The name of the test's case
  * 
  * @returns {vscode.WebviewPanel} Webview panel with text areas for input and expected data.
  */
-function createWebviewPanelForInput(data, caseName) {
+function createWebviewPanelForInput(testData, caseName) {
 	const panel = vscode.window.createWebviewPanel(
 		'testsCaseInput_' + caseName,
 		'Input for test\'s case \"' + caseName + '\"',
@@ -134,7 +134,7 @@ function createWebviewPanelForInput(data, caseName) {
 		{ enableScripts: true }
 	);
 
-	panel.webview.html = getWebviewContext(data);
+	panel.webview.html = getWebviewContext(testData);
 
 	panel.onDidChangeViewState((event) => {
 		readDataFromCase(caseName).then((data) => {
@@ -165,7 +165,7 @@ async function readDataFromCase(caseName) {
 	return { input: decoder.decode(data[0]), expected: decoder.decode(data[1]) };
 }
 
-function getWebviewContext(data) {
+function getWebviewContext(testData) {
 	return `
 	<!DOCTYPE html>
 <html lang="en">
@@ -202,9 +202,9 @@ function getWebviewContext(data) {
   	</script>
 	<div class="main">
 		<p>Write input data:</p>
-		<textarea id="input" style="width:100%;height:200px">${data.input}</textarea>
+		<textarea id="input" style="width:100%;height:200px">${testData.input}</textarea>
 		<p>Write expected data:</p>
-		<textarea id="expected" style="width:100%;height:200px">${data.expected}</textarea>
+		<textarea id="expected" style="width:100%;height:200px">${testData.expected}</textarea>
 		<button onclick="submit()" id="but">OK</button>
 	</div>
 </body>
