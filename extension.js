@@ -98,6 +98,12 @@ function createInputAndExpectedFilesIfNotExists(directoryUri) {
 	vscode.workspace.applyEdit(wsEdit);
 }
 
+/**
+ * Handles 'clicked' command: writes received data to files.
+ * 
+ * @param {Object} command Exactly 'clicked' command with structure: {command, text: {input, expected}}
+ * @param {vscode.Uri} directoryUri URI of the test's case's directory
+ */
 function runClickedCommand(command, directoryUri) {
 	var inputUri = vscode.Uri.joinPath(directoryUri, 'input.txt');
 	var expectedUri = vscode.Uri.joinPath(directoryUri, 'expected.txt');
