@@ -44,21 +44,8 @@ function createTestCase(input) {
 }
 
 function editExistingCase(directoryUri, caseName) {
-	var inputUri = vscode.Uri.joinPath(directoryUri, 'input.txt');
-	var expectedUri = vscode.Uri.joinPath(directoryUri, 'expected.txt');
-
-	var inputData = new Promise((resolve) => resolve(""));
-	var expectedData = new Promise((resolve) => resolve(""));
-
-	if (fs.existsSync(inputUri.path)) {
-		inputData = vscode.workspace.fs.readFile(inputUri);
-	}
-	if (fs.existsSync(expectedUri.path)) {
-		expectedData = vscode.workspace.fs.readFile(expectedUri);
-	}
-
-	Promise.all([inputData, expectedData]).then((data) => {
-		const panel = createWebviewPanelForInput(data[0], data[1], caseName);
+	readDataFromCase(caseName).then((data) => {
+		const panel = createWebviewPanelForInput(data.input, data.expected, caseName);
 
 		panel.webview.onDidReceiveMessage(
 			message => {
