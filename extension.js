@@ -146,6 +146,15 @@ function createWebviewPanelForInput(testData, caseName) {
 	return panel;
 }
 
+/**
+ * Reads 'input.txt' and 'expected.txt' files.
+ * 
+ * If files don't exist, returns empty string for it ('').
+ * 
+ * @param {string} caseName The name of the test's case
+ * 
+ * @returns {Promise<Object>} Test's data: values of files ({input, expected})
+ */
 async function readDataFromCase(caseName) {
 	const wsPath = vscode.workspace.workspaceFolders[0].uri.fsPath;
 	const directoryUri = vscode.Uri.file(wsPath + '/' + TEST_CASES_PATH + caseName + '/');
