@@ -38,12 +38,12 @@ function createTestCase(input) {
 	vscode.workspace.fs.createDirectory(directoryUri);
 
 	createInputAndExpectedFilesIfNotExists(directoryUri);
-	editExistingCase(directoryUri)
+	editExistingCase(directoryUri, input)
 
 	vscode.window.showInformationMessage('Created a new test\'s case: ' + input);
 }
 
-function editExistingCase(directoryUri) {
+function editExistingCase(directoryUri, caseName) {
 	var inputUri = vscode.Uri.joinPath(directoryUri, 'input.txt');
 	var expectedUri = vscode.Uri.joinPath(directoryUri, 'expected.txt');
 
@@ -58,7 +58,7 @@ function editExistingCase(directoryUri) {
 	}
 
 	Promise.all([inputData, expectedData]).then((data) => {
-		const panel = createWebviewPanelForInput(data[0], data[1]);
+		const panel = createWebviewPanelForInput(data[0], data[1], caseName);
 
 		panel.webview.onDidReceiveMessage(
 			message => {
@@ -93,10 +93,10 @@ function runClickedCommand(command, directoryUri) {
 	vscode.workspace.fs.writeFile(expectedUri, new Uint8Array(Buffer.from(command.text.expected)));
 }
 
-function createWebviewPanelForInput(inputData, expectedData) {
+function createWebviewPanelForInput(inputData, expectedData, caseName) {
 	const panel = vscode.window.createWebviewPanel(
-		'testsCaseInput',
-		'Input for test\'s case data',
+		'testsCaseInput_' + caseName,
+		'Input for test\'s case \"' + caseName + '\"',
 		vscode.ViewColumn.Beside,
 		{ enableScripts: true }
 	);
