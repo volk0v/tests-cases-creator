@@ -13,11 +13,8 @@ const TEST_CASES_PATH = 'tests/test_cases/';
  * @param {vscode.ExtensionContext} context
  */
 function activate(context) {
-	const disposable = vscode.commands.registerCommand('tests-cases-creator.createTestCase', function () {
-		var inputBoxOptions = {
-			title: "Write a name of test's case"
-		};
-
+	const disposable = vscode.commands.registerCommand('tests-cases-creator.createTestCase', () => {
+		var inputBoxOptions = { title: "Write a name of test's case" };
 		var inputBox = vscode.window.showInputBox(inputBoxOptions);
 
 		inputBox.then((input) => {
