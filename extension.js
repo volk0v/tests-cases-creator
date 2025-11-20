@@ -33,33 +33,113 @@ function createTestCase(input) {
 	}
 
 	const wsPath = vscode.workspace.workspaceFolders[0].uri.fsPath;
-
 	const directoryUri = vscode.Uri.file(wsPath + '/' + TEST_CASES_PATH + input + '/');
-
-	if (fs.existsSync(directoryUri.path)) {
-		editExistingCase(directoryUri)
-		return;
-	}
 
 	vscode.workspace.fs.createDirectory(directoryUri);
 
-	createInputAndExpectedFiles(directoryUri);
+	createInputAndExpectedFilesIfNotExists(directoryUri);
+	editExistingCase(directoryUri)
 
 	vscode.window.showInformationMessage('Created a new test\'s case: ' + input);
 }
 
 function editExistingCase(directoryUri) {
-	createInputAndExpectedFiles(directoryUri);
+	var inputUri = vscode.Uri.joinPath(directoryUri, 'input.txt');
+	var expectedUri = vscode.Uri.joinPath(directoryUri, 'expected.txt');
+
+	var inputData = new Promise((resolve) => resolve(""));
+	var expectedData = new Promise((resolve) => resolve(""));
+
+	if (fs.existsSync(inputUri.path)) {
+		inputData = vscode.workspace.fs.readFile(inputUri);
+	}
+	if (fs.existsSync(expectedUri.path)) {
+		expectedData = vscode.workspace.fs.readFile(expectedUri);
+	}
+
+	Promise.all([inputData, expectedData]).then((data) => {
+		const panel = createWebviewPanelForInput(data[0], data[1]);
+
+		panel.webview.onDidReceiveMessage(
+			message => {
+				switch (message.command) {
+					case 'clicked':
+						runClickedCommand(message, directoryUri);
+						return;
+					default:
+						console.error("ERROR: Received wrong command's type after button click");
+						return;
+				}
+			}
+		);
+	});
 }
 
-function createInputAndExpectedFiles(directoryUri) {
-	var inputUri = vscode.Uri.parse(directoryUri + 'input.txt');
-	var expectedUri = vscode.Uri.parse(directoryUri + 'expected.txt');
+function createInputAndExpectedFilesIfNotExists(directoryUri) {
+	var inputUri = vscode.Uri.joinPath(directoryUri, 'input.txt');
+	var expectedUri = vscode.Uri.joinPath(directoryUri, 'expected.txt');
 
 	var wsEdit = new vscode.WorkspaceEdit();
 	wsEdit.createFile(inputUri, { ignoreIfExists: true });
 	wsEdit.createFile(expectedUri, { ignoreIfExists: true });
 	vscode.workspace.applyEdit(wsEdit);
+}
+
+function runClickedCommand(command, directoryUri) {
+	var inputUri = vscode.Uri.joinPath(directoryUri, 'input.txt');
+	var expectedUri = vscode.Uri.joinPath(directoryUri, 'expected.txt');
+
+	vscode.workspace.fs.writeFile(inputUri, new Uint8Array(Buffer.from(command.text.input)));
+	vscode.workspace.fs.writeFile(expectedUri, new Uint8Array(Buffer.from(command.text.expected)));
+}
+
+function createWebviewPanelForInput(inputData, expectedData) {
+	const panel = vscode.window.createWebviewPanel(
+		'testsCaseInput',
+		'Input for test\'s case data',
+		vscode.ViewColumn.Beside,
+		{ enableScripts: true }
+	);
+
+	panel.webview.html = getWebviewContext(inputData, expectedData);
+
+	return panel;
+}
+
+function getWebviewContext(inputData, expectedData) {
+	return `
+	<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cat Coding</title>
+</head>
+<body class="vscode-dark">
+	<script>
+		const vscode = acquireVsCodeApi();
+		function submit() {
+			vscode.postMessage(
+				{ 
+					command: 'clicked', 
+				  	text: {
+						input: document.getElementById('input').value,
+						expected: document.getElementById('expected').value
+					}
+				}
+			);
+		}
+  	</script>
+	<div class="main">
+		<p>Write input data:</p>
+		<textarea id="input" style="width:100%;height:200px">${inputData}</textarea>
+		<p>Write expected data:</p>
+		<textarea id="expected" style="width:100%;height:200px">${expectedData}</textarea>
+		<button onclick="submit()" id="but">OK</button>
+	</div>
+</body>
+</html>
+`;
 }
 
 module.exports = {
