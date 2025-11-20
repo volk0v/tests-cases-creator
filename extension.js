@@ -51,8 +51,6 @@ function createTestCase(input) {
 
 	createInputAndExpectedFilesIfNotExists(directoryUri);
 	editExistingCase(directoryUri, input)
-
-	vscode.window.showInformationMessage('Created a new test\'s case: ' + input);
 }
 
 function editExistingCase(directoryUri, caseName) {
