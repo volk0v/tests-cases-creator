@@ -103,7 +103,33 @@ function createWebviewPanelForInput(inputData, expectedData, caseName) {
 
 	panel.webview.html = getWebviewContext(inputData, expectedData);
 
+	panel.onDidChangeViewState((event) => {
+		readDataFromCase(caseName).then((data) => {
+			var message = { command: 'dataUpdate', text: data };
+			event.webviewPanel.webview.postMessage(message);
+		});
+	})
+
 	return panel;
+}
+
+async function readDataFromCase(caseName) {
+	const wsPath = vscode.workspace.workspaceFolders[0].uri.fsPath;
+	const directoryUri = vscode.Uri.file(wsPath + '/' + TEST_CASES_PATH + caseName + '/');
+
+	var inputUri = vscode.Uri.joinPath(directoryUri, 'input.txt');
+	var expectedUri = vscode.Uri.joinPath(directoryUri, 'expected.txt');
+
+	var inputData = new Promise((resolve) => resolve(""));
+	var expectedData = new Promise((resolve) => resolve(""));
+
+	if (fs.existsSync(inputUri.path)) inputData = vscode.workspace.fs.readFile(inputUri);
+	if (fs.existsSync(expectedUri.path)) expectedData = vscode.workspace.fs.readFile(expectedUri);
+
+	const data = await Promise.all([inputData, expectedData]);
+
+	var decoder = new TextDecoder();
+	return { input: decoder.decode(data[0]), expected: decoder.decode(data[1]) };
 }
 
 function getWebviewContext(inputData, expectedData) {
@@ -129,6 +155,17 @@ function getWebviewContext(inputData, expectedData) {
 				}
 			);
 		}
+
+		window.addEventListener('message', event => {
+            const message = event.data;
+
+            switch (message.command) {
+                case 'dataUpdate':
+                    document.getElementById('input').value = message.text.input;
+					document.getElementById('expected').value = message.text.expected;
+                    break;
+            }
+        });
   	</script>
 	<div class="main">
 		<p>Write input data:</p>
