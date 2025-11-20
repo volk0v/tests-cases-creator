@@ -36,21 +36,21 @@ function deactivate() { }
  * The files' system is located in path '<project-dir>/tests/test_cases/<case name>
  * There will be created 2 files: 'input.txt' and 'expected.txt'
  * 
- * @param {string} input
+ * @param {string} caseName The name of the test's case (<case name> from the path)
  */
-function createTestCase(input) {
+function createTestCase(caseName) {
 	if (vscode.workspace.workspaceFolders == undefined) {
 		vscode.window.showErrorMessage('Open a folder to create a test\'s case file!');
 		return;
 	}
 
 	const wsPath = vscode.workspace.workspaceFolders[0].uri.fsPath;
-	const directoryUri = vscode.Uri.file(wsPath + '/' + TEST_CASES_PATH + input + '/');
+	const directoryUri = vscode.Uri.file(wsPath + '/' + TEST_CASES_PATH + caseName + '/');
 
 	vscode.workspace.fs.createDirectory(directoryUri);
 
 	createInputAndExpectedFilesIfNotExists(directoryUri);
-	editExistingCase(directoryUri, input)
+	editExistingCase(directoryUri, caseName);
 }
 
 /**
