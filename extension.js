@@ -29,6 +29,15 @@ function activate(context) {
 
 function deactivate() { }
 
+/**
+ * Creates a system of files for test's case. Also filling the files with values.
+ * 
+ * Creating test's cases is only available in opened folder.
+ * The files' system is located in path '<project-dir>/tests/test_cases/<case name>
+ * There will be created 2 files: 'input.txt' and 'expected.txt'
+ * 
+ * @param {string} input
+ */
 function createTestCase(input) {
 	if (vscode.workspace.workspaceFolders == undefined) {
 		vscode.window.showErrorMessage('Open a folder to create a test\'s case file!');
