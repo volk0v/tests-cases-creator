@@ -4,6 +4,12 @@ const fs = require('fs')
 const TEST_CASES_PATH = 'tests/test_cases/';
 
 /**
+ * Activates the extension.
+ * 
+ * Registers the command with next functionality:
+ * On invocation it shows the input box for getting a name of test's case.
+ * Then we invoke {@link createTestCase creating function}. 
+ * 
  * @param {vscode.ExtensionContext} context
  */
 function activate(context) {
