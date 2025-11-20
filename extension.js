@@ -53,6 +53,15 @@ function createTestCase(input) {
 	editExistingCase(directoryUri, input)
 }
 
+/**
+ * Shows a webview panel for editing 'input.txt' and 'expected.txt'.
+ * 
+ * Also sets a listener for receiving messages from the panel.
+ * Available command: 'clicked' (is handling {@link runClickedCommand here}).
+ * 
+ * @param {vscode.Uri} directoryUri 
+ * @param {string} caseName 
+ */
 function editExistingCase(directoryUri, caseName) {
 	readDataFromCase(caseName).then((data) => {
 		const panel = createWebviewPanelForInput(data.input, data.expected, caseName);
