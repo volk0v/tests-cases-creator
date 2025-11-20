@@ -174,6 +174,17 @@ async function readDataFromCase(caseName) {
 	return { input: decoder.decode(data[0]), expected: decoder.decode(data[1]) };
 }
 
+/**
+ * Returns a prepared HTML-page for data entry.
+ * 
+ * Fills text areas with data from {@link testData testData} object.
+ * Sends 'clicked' command on button's click, return the object with gotten data.
+ * Waits for the command 'dataUpdate' to update values of text areas.
+ * 
+ * @param {Object} testData Current values of files for writing in input and expected area ({input, expected})
+ * 
+ * @returns {string} HTML-page with text areas for input and expected data
+ */
 function getWebviewContext(testData) {
 	return `
 	<!DOCTYPE html>
