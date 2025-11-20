@@ -14,7 +14,7 @@
   "contributes": {
     "commands": [{
       "command": "tests-cases-creator.createTestCase",
-      "title": "Create test's case"
+      "title": "TCC: Create/Edit test's case"
     }]
   },
   "scripts": {
