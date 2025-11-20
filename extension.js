@@ -1,6 +1,9 @@
 const vscode = require('vscode');
 const fs = require('fs')
 
+/**
+ * The path in the project's directory to folder of all tests' cases
+ */
 const TEST_CASES_PATH = 'tests/test_cases/';
 
 /**
@@ -197,7 +200,7 @@ function getWebviewContext(testData) {
 <body class="vscode-dark">
 	<script>
 		const vscode = acquireVsCodeApi();
-		
+
 		function submit() {
 			vscode.postMessage({ 
 					command: 'clicked', 
