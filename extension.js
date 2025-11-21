@@ -72,7 +72,7 @@ function createTestCase(caseName) {
  */
 function editExistingCase(directoryUri, caseName) {
 	readDataFromCase(caseName).then((testData) => {
-		const panel = createWebviewPanelForInput(testData.input, testData.expected, caseName);
+		const panel = createWebviewPanelForInput(testData, caseName);
 
 		panel.webview.onDidReceiveMessage(
 			message => {
