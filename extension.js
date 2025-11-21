@@ -178,8 +178,13 @@ async function readDataFromCase(caseName) {
 
 	const data = await Promise.all([inputData, expectedData]);
 
+	var result = { input: '', expected: '' };
+
 	var decoder = new TextDecoder();
-	return { input: decoder.decode(data[0]), expected: decoder.decode(data[1]) };
+	if (data[0] != '') result.input = decoder.decode(data[0]);
+	if (data[1] != '') result.expected = decoder.decode(data[1]);
+
+	return result;
 }
 
 /**
