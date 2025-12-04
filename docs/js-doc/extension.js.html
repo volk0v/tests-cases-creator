@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: extension.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: extension.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>const vscode = require('vscode');
+const fs = require('fs')
+
+/**
+ * The path in the project's directory to folder of all tests' cases
+ */
+const TEST_CASES_PATH = 'tests/test_cases/';
+
+/**
+ * Activates the extension.
+ * 
+ * Registers the command with next functionality:
+ * On invocation it shows the input box for getting a name of test's case.
+ * Then we invoke {@link createTestCase creating function}. 
+ * 
+ * @param {vscode.ExtensionContext} context
+ */
+function activate(context) {
+	const disposable = vscode.commands.registerCommand('tests-cases-creator.createTestCase', () => {
+		var inputBoxOptions = { title: "Write a name of test's case" };
+		var inputBox = vscode.window.showInputBox(inputBoxOptions);
+
+		inputBox.then((input) => {
+			if (input == undefined) return;
+
+			createTestCase(input);
+		});
+	});
+
+	context.subscriptions.push(disposable);
+}
+
+/**
+ * Deactivates the extension.
+ * 
+ * Now there're nothing to do.
+ */
+function deactivate() { }
+
+/**
+ * Creates a system of files for test's case. Also filling the files with values.
+ * 
+ * Creating test's cases is only available in opened folder.
+ * The files' system is located in path '&lt;project-dir>/tests/test_cases/&lt;case name>
+ * There will be created 2 files: 'input.txt' and 'expected.txt'
+ * 
+ * @param {string} caseName The name of the test's case (&lt;case name> from the path)
+ */
+function createTestCase(caseName) {
+	if (vscode.workspace.workspaceFolders == undefined) {
+		vscode.window.showErrorMessage('Open a folder to create a test\'s case file!');
+		return;
+	}
+
+	const wsPath = vscode.workspace.workspaceFolders[0].uri.fsPath;
+	const directoryUri = vscode.Uri.file(wsPath + '/' + TEST_CASES_PATH + caseName + '/');
+
+	vscode.workspace.fs.createDirectory(directoryUri);
+
+	createInputAndExpectedFilesIfNotExists(directoryUri);
+	editExistingCase(directoryUri, caseName);
+}
+
+/**
+ * Shows a webview panel for editing 'input.txt' and 'expected.txt'.
+ * 
+ * Also sets a listener for receiving messages from the panel.
+ * Available command: 'clicked' (is handling {@link runClickedCommand here}).
+ * 
+ * @param {vscode.Uri} directoryUri URI of the test's case's directory
+ * @param {string} caseName The name of the test's case
+ */
+function editExistingCase(directoryUri, caseName) {
+	readDataFromCase(caseName).then((testData) => {
+		const panel = createWebviewPanelForInput(testData, caseName);
+
+		panel.webview.onDidReceiveMessage(
+			message => {
+				switch (message.command) {
+					case 'clicked':
+						runClickedCommand(message, directoryUri);
+						return;
+					default:
+						console.error("ERROR: Received wrong command's type after button click");
+						return;
+				}
+			}
+		);
+	});
+}
+
+/**
+ * Creates the 'input.txt' and 'expected.txt' files in test's case's directory.
+ * 
+ * Doesn't overwrite existing files.
+ * 
+ * @param {vscode.Uri} directoryUri URI of the test's case's directory
+ */
+function createInputAndExpectedFilesIfNotExists(directoryUri) {
+	var inputUri = vscode.Uri.joinPath(directoryUri, 'input.txt');
+	var expectedUri = vscode.Uri.joinPath(directoryUri, 'expected.txt');
+
+	var wsEdit = new vscode.WorkspaceEdit();
+	wsEdit.createFile(inputUri, { ignoreIfExists: true });
+	wsEdit.createFile(expectedUri, { ignoreIfExists: true });
+	vscode.workspace.applyEdit(wsEdit);
+}
+
+/**
+ * Handles 'clicked' command: writes received data to files.
+ * 
+ * @param {Object} command Exactly 'clicked' command with structure: {command, text: {input, expected}}
+ * @param {vscode.Uri} directoryUri URI of the test's case's directory
+ */
+function runClickedCommand(command, directoryUri) {
+	var inputUri = vscode.Uri.joinPath(directoryUri, 'input.txt');
+	var expectedUri = vscode.Uri.joinPath(directoryUri, 'expected.txt');
+
+	vscode.workspace.fs.writeFile(inputUri, new Uint8Array(Buffer.from(command.text.input)));
+	vscode.workspace.fs.writeFile(expectedUri, new Uint8Array(Buffer.from(command.text.expected)));
+}
+
+/**
+ * Creates {@link vscode.WebviewPanel panel} with HTML-page of editing data.
+ * 
+ * Sets the ID of panel to 'testsCaseInput_&lt;case-name>', the tab name to 
+ * 'Input for test's case "&lt;case-name>"'. Enables scripts in HTML.
+ * Opens the panel beside main workspace.
+ * 
+ * On any view state's changes it reads data from files and sends it to panel for updating.
+ * 
+ * @param {Object} testData Current values of files for writing in input and expected area ({input, expected})
+ * @param {string} caseName The name of the test's case
+ * 
+ * @returns {vscode.WebviewPanel} Webview panel with text areas for input and expected data.
+ */
+function createWebviewPanelForInput(testData, caseName) {
+	const panel = vscode.window.createWebviewPanel(
+		'testsCaseInput_' + caseName,
+		'Input for test\'s case \"' + caseName + '\"',
+		vscode.ViewColumn.Beside,
+		{ enableScripts: true }
+	);
+
+	panel.webview.html = getWebviewContext(testData);
+
+	panel.onDidChangeViewState((event) => {
+		readDataFromCase(caseName).then((data) => {
+			var message = { command: 'dataUpdate', text: data };
+			event.webviewPanel.webview.postMessage(message);
+		});
+	})
+
+	return panel;
+}
+
+/**
+ * Reads 'input.txt' and 'expected.txt' files.
+ * 
+ * If files don't exist, returns empty string for it ('').
+ * 
+ * @param {string} caseName The name of the test's case
+ * 
+ * @returns {Promise&lt;Object>} Test's data: values of files ({input, expected})
+ */
+async function readDataFromCase(caseName) {
+	const wsPath = vscode.workspace.workspaceFolders[0].uri.fsPath;
+	const directoryUri = vscode.Uri.file(wsPath + '/' + TEST_CASES_PATH + caseName + '/');
+
+	var inputUri = vscode.Uri.joinPath(directoryUri, 'input.txt');
+	var expectedUri = vscode.Uri.joinPath(directoryUri, 'expected.txt');
+
+	var inputData = new Promise((resolve) => resolve(""));
+	var expectedData = new Promise((resolve) => resolve(""));
+
+	if (fs.existsSync(inputUri.path)) inputData = vscode.workspace.fs.readFile(inputUri);
+	if (fs.existsSync(expectedUri.path)) expectedData = vscode.workspace.fs.readFile(expectedUri);
+
+	const data = await Promise.all([inputData, expectedData]);
+
+	var result = { input: '', expected: '' };
+
+	var decoder = new TextDecoder();
+	if (data[0] != '') result.input = decoder.decode(data[0]);
+	if (data[1] != '') result.expected = decoder.decode(data[1]);
+
+	return result;
+}
+
+/**
+ * Returns a prepared HTML-page for data entry.
+ * 
+ * Fills text areas with data from {@link testData testData} object.
+ * Sends 'clicked' command on button's click, return the object with gotten data.
+ * Waits for the command 'dataUpdate' to update values of text areas.
+ * 
+ * @param {Object} testData Current values of files for writing in input and expected area ({input, expected})
+ * 
+ * @returns {string} HTML-page with text areas for input and expected data
+ */
+function getWebviewContext(testData) {
+	return `
+&lt;!DOCTYPE html>
+&lt;html lang="en">
+&lt;head>
+    &lt;meta charset="UTF-8">
+    &lt;meta name="viewport" content="width=device-width, initial-scale=1.0">
+    &lt;title>Cat Coding&lt;/title>
+&lt;/head>
+&lt;body class="vscode-dark">
+	&lt;script>
+		const vscode = acquireVsCodeApi();
+
+		function submit() {
+			vscode.postMessage({ 
+					command: 'clicked', 
+				  	text: {
+						input: document.getElementById('input').value,
+						expected: document.getElementById('expected').value
+					}
+			});
+		}
+
+		window.addEventListener('message', event => {
+            const message = event.data;
+
+            switch (message.command) {
+                case 'dataUpdate':
+                    document.getElementById('input').value = message.text.input;
+					document.getElementById('expected').value = message.text.expected;
+                    break;
+            }
+        });
+  	&lt;/script>
+	&lt;div class="main">
+		&lt;p>Write input data:&lt;/p>
+		&lt;textarea id="input" style="width:100%;height:200px">${testData.input}&lt;/textarea>
+		&lt;p>Write expected data:&lt;/p>
+		&lt;textarea id="expected" style="width:100%;height:200px">${testData.expected}&lt;/textarea>
+		&lt;button onclick="submit()" id="but">OK&lt;/button>
+	&lt;/div>
+&lt;/body>
+&lt;/html>
+`;
+}
+
+module.exports = {
+	activate,
+	deactivate
+}
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Global</h3><ul><li><a href="global.html#TEST_CASES_PATH">TEST_CASES_PATH</a></li><li><a href="global.html#activate">activate</a></li><li><a href="global.html#createInputAndExpectedFilesIfNotExists">createInputAndExpectedFilesIfNotExists</a></li><li><a href="global.html#createTestCase">createTestCase</a></li><li><a href="global.html#createWebviewPanelForInput">createWebviewPanelForInput</a></li><li><a href="global.html#deactivate">deactivate</a></li><li><a href="global.html#editExistingCase">editExistingCase</a></li><li><a href="global.html#getWebviewContext">getWebviewContext</a></li><li><a href="global.html#readDataFromCase">readDataFromCase</a></li><li><a href="global.html#runClickedCommand">runClickedCommand</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.5</a> on Fri Dec 05 2025 00:31:28 GMT+0300 (Москва, стандартное время)
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>
