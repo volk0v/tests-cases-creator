@@ -67,5 +67,8 @@ TCC: Create/Edit test's case
 
 ## Документация
 
-- [Техническое задание](docs/technical-specification.md)
-- [Документация](docs/js-doc/index.html)
+[Техническое задание](docs/technical-specification.md)
+
+Документация в проекте написана в формате JSDoc для каждой функции в [extension.js](extension.js).
+
+Также доступен сгенерированный сайт с документацией: [исходный код](docs/js-doc/index.html). Чтобы его открыть, нужно склонировать репозиторий.
